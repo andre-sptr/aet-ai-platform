@@ -118,10 +118,10 @@ npm run typecheck           # Type-check contracts, api, web, and root tsconfig
 npm run lint                # ESLint with --max-warnings=0
 npm test                    # Run Node test suite across api, web, and scripts
 npm run test:browser        # Run Playwright public/chat smoke checks (requires running web + api)
-npm run test:browser:admin  # Run Playwright admin checks (requires disposable *_test DB)
+npm run test:browser:admin  # Run Playwright admin checks (requires AET_TEST_DATABASE_URL + AET_TEST_DISPOSABLE_DB=true)
 ```
 
-To include the real PostgreSQL integration test in `npm test`, point `AET_TEST_DATABASE_URL` to a migrated disposable `*_test` database (without it, that single integration test is skipped).
+To include the real PostgreSQL integration test in `npm test`, set **both** `AET_TEST_DATABASE_URL` (pointing to a migrated disposable `*_test` database) **and** `AET_TEST_DISPOSABLE_DB=true` (without `AET_TEST_DATABASE_URL` that test is skipped; setting `AET_TEST_DATABASE_URL` without `AET_TEST_DISPOSABLE_DB=true` fails the safety assertion).
 
 ## Production deployment
 
