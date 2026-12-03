@@ -15,11 +15,48 @@ mock.module('next/navigation', { exports: { usePathname: () => '/' } });
 const { render, fireEvent, cleanup } = await import('@testing-library/react');
 const { default: Landing } = await import('../components/Landing');
 const { default: PublicShell } = await import('../components/PublicShell');
-const { NewsCollection } = await import('../components/PublicCollections');
+const { NewsCollection, EventsCollection, TeamCollection } = await import('../components/PublicCollections');
 const { default: PublicDetail } = await import('../components/PublicDetail');
 const { safeImageUrl } = await import('../components/SafeImage');
 const originalFetch = globalThis.fetch;
 afterEach(() => { cleanup(); globalThis.fetch = originalFetch; });
+
+const samplePublishedNews = {
+  id: 'news-1',
+  title: 'Berita Pre-render AET',
+  slug: 'berita-pre-render-aet',
+  content: 'Isi berita lengkap untuk pengujian pre-render.',
+  summary: 'Ringkasan berita uji.',
+  imageUrl: null,
+  published: true,
+  createdAt: '2026-10-26T00:00:00.000Z',
+  updatedAt: '2026-10-26T00:00:00.000Z',
+};
+
+const samplePublishedEvent = {
+  id: 'event-1',
+  title: 'Seminar IoT AET',
+  description: 'Agenda seminar teknologi mahasiswa.',
+  location: 'Auditorium PCR',
+  startDate: '2026-12-20T02:00:00.000Z',
+  endDate: '2026-12-20T05:00:00.000Z',
+  imageUrl: null,
+  published: true,
+  createdAt: '2026-10-26T00:00:00.000Z',
+  updatedAt: '2026-10-26T00:00:00.000Z',
+};
+
+const sampleTeamMember = {
+  id: 'team-1',
+  name: 'Rizky Hidayat',
+  position: 'Ketua Himpunan',
+  bio: 'Koordinator komunitas AET PCR.',
+  photoUrl: null,
+  order: 0,
+  socials: null,
+  createdAt: '2026-10-26T00:00:00.000Z',
+  updatedAt: '2026-10-26T00:00:00.000Z',
+};
 
 test('landing navigation preserves public destinations and all three persona choices open the requested mode', () => {
   const choices: string[] = [];
@@ -95,4 +132,60 @@ test('PublicShell wraps navigation, main content, and footer inside a single roo
   assert.ok(root.querySelector('header.public-header'));
   assert.ok(root.querySelector('main#main-content'));
   assert.ok(root.querySelector('footer.public-footer'));
+});
+
+test('pre-rendered collections render cards and crawlable links immediately and revalidate live against the API', async () => {
+  let resolveNewsFetch!: (response: Response) => void;
+  globalThis.fetch = () => new Promise<Response>(resolve => { resolveNewsFetch = resolve; });
+  const newsView = render(createElement(NewsCollection, { initialData: [samplePublishedNews] }));
+  assert.ok(newsView.getByRole('heading', { name: 'Berita Pre-render AET' }));
+  assert.ok(newsView.getByRole('link', { name: /Berita Pre-render AET/ }).getAttribute('href') === '/news/berita-pre-render-aet/');
+
+  resolveNewsFetch(Response.json([{ ...samplePublishedNews, title: 'Berita Terbaru Live' }]));
+  assert.ok(await newsView.findByRole('heading', { name: 'Berita Terbaru Live' }));
+  cleanup();
+
+  globalThis.fetch = async () => Response.json([samplePublishedEvent]);
+  const eventView = render(createElement(EventsCollection, { initialData: [samplePublishedEvent], initialNow: Date.parse('2026-12-01T00:00:00.000Z') }));
+  assert.ok(eventView.getByRole('heading', { name: 'Seminar IoT AET' }));
+  assert.ok(eventView.getByRole('link', { name: /Seminar IoT AET/ }).getAttribute('href') === '/events/event-1/');
+  cleanup();
+
+  globalThis.fetch = async () => Response.json([sampleTeamMember]);
+  const teamView = render(createElement(TeamCollection, { initialData: [sampleTeamMember] }));
+  assert.ok(teamView.getByRole('heading', { name: 'Rizky Hidayat' }));
+});
+
+test('pre-rendered PublicDetail renders immediately, rejects unpublished initialRecord, and clears stale records on 404 or unpublish', async () => {
+  globalThis.fetch = async () => Response.json(samplePublishedNews);
+  const draftView = render(createElement(PublicDetail, {
+    kind: 'news',
+    routeKey: samplePublishedNews.slug,
+    initialRecord: { ...samplePublishedNews, published: false, title: 'Bocoran Draf' },
+  }));
+  assert.equal(draftView.queryByText('Bocoran Draf'), null);
+  assert.ok(await draftView.findByRole('heading', { name: 'Berita Pre-render AET' }));
+  cleanup();
+
+  let resolve404!: (response: Response) => void;
+  globalThis.fetch = () => new Promise<Response>(resolve => { resolve404 = resolve; });
+  const staleView = render(createElement(PublicDetail, {
+    kind: 'news',
+    routeKey: samplePublishedNews.slug,
+    initialRecord: samplePublishedNews,
+  }));
+  assert.ok(staleView.getByRole('heading', { name: 'Berita Pre-render AET' }));
+  resolve404(Response.json({ error: { code: 'NOT_FOUND', message: 'Tidak ditemukan' } }, { status: 404 }));
+  assert.ok(await staleView.findByRole('heading', { name: 'Konten tidak tersedia' }));
+  assert.equal(staleView.queryByRole('article'), null);
+  cleanup();
+
+  globalThis.fetch = async () => Response.json({ ...samplePublishedNews, published: false });
+  const unpublishedLiveView = render(createElement(PublicDetail, {
+    kind: 'news',
+    routeKey: samplePublishedNews.slug,
+    initialRecord: samplePublishedNews,
+  }));
+  assert.ok(await unpublishedLiveView.findByRole('heading', { name: 'Konten tidak tersedia' }));
+  assert.equal(unpublishedLiveView.queryByRole('article'), null);
 });

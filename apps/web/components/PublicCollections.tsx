@@ -17,16 +17,34 @@ const newsCollectionSchema = NewsSchema.array();
 const eventCollectionSchema = EventSchema.array();
 const teamCollectionSchema = TeamMemberSchema.array();
 
-function useCollection<T>(path: string, schema: { parse: (value: unknown) => T[] }) {
-  const [data, setData] = useState<T[] | null>(null);
+function useCollection<T>(path: string, schema: { parse: (value: unknown) => T[] }, initialData?: T[]) {
+  const [data, setData] = useState<T[] | null>(initialData ?? null);
   const [error, setError] = useState<string | null>(null);
   const [revision, setRevision] = useState(0);
+  const [revalidatedAt, setRevalidatedAt] = useState<number | null>(null);
+  const hasInitial = initialData !== undefined;
   useEffect(() => {
     const controller = new AbortController();
-    api<unknown>(path, { signal: controller.signal }).then(result => { const parsed = schema.parse(result); if (!controller.signal.aborted) { setData(parsed); setError(null); } }).catch((err: unknown) => { if (!controller.signal.aborted) setError(err instanceof ApiError ? err.message : 'Informasi belum dapat dimuat. Periksa koneksi lalu coba kembali.'); });
+    api<unknown>(path, { signal: controller.signal })
+      .then(result => {
+        const parsed = schema.parse(result);
+        if (!controller.signal.aborted) {
+          setData(parsed);
+          setError(null);
+          setRevalidatedAt(Date.now());
+        }
+      })
+      .catch((err: unknown) => {
+        if (!controller.signal.aborted) {
+          setRevalidatedAt(Date.now());
+          if (!hasInitial) {
+            setError(err instanceof ApiError ? err.message : 'Informasi belum dapat dimuat. Periksa koneksi lalu coba kembali.');
+          }
+        }
+      });
     return () => controller.abort();
-  }, [path, revision, schema]);
-  return { data, error, retry: () => { setError(null); setRevision(value => value + 1); } };
+  }, [path, revision, schema, hasInitial]);
+  return { data, error, revalidatedAt, retry: () => { setError(null); setRevision(value => value + 1); } };
 }
 
 function CollectionStatus({ loading, error, retry }: { loading: boolean; error: string | null; retry: () => void }) {
@@ -35,8 +53,9 @@ function CollectionStatus({ loading, error, retry }: { loading: boolean; error: 
   return null;
 }
 
-export function NewsCollection() {
-  const { data, error, retry } = useCollection<News>('/v1/news', newsCollectionSchema);
+export function NewsCollection({ initialData }: { initialData?: News[] }) {
+  const safeInitial = initialData?.filter(item => item.published === true);
+  const { data, error, retry } = useCollection<News>('/v1/news', newsCollectionSchema, safeInitial);
   return (
     <PublicShell>
       <PageIntro eyebrow="The AET Journal" title={<>Cerita, wawasan,<br /><span>dan langkah baru.</span></>} description="Kabar dari lingkungan AET PCR. Ikuti cerita komunitas, perkembangan teknologi, dan ide yang layak dibagikan." index="01 / BERITA" />
@@ -76,14 +95,16 @@ export function NewsCollection() {
   );
 }
 
-function eventState(event: AetEvent) {
+function eventState(event: AetEvent, now: number) {
   const start = Date.parse(event.startDate);
   const end = event.endDate ? Date.parse(event.endDate) : start;
-  return Date.now() < start ? 'upcoming' : Date.now() <= end ? 'ongoing' : 'past';
+  return now < start ? 'upcoming' : now <= end ? 'ongoing' : 'past';
 }
 
-export function EventsCollection() {
-  const { data, error, retry } = useCollection<AetEvent>('/v1/events', eventCollectionSchema);
+export function EventsCollection({ initialData, initialNow }: { initialData?: AetEvent[]; initialNow?: number }) {
+  const safeInitial = initialData?.filter(item => item.published === true);
+  const { data, error, revalidatedAt, retry } = useCollection<AetEvent>('/v1/events', eventCollectionSchema, safeInitial);
+  const referenceNow = revalidatedAt ?? initialNow;
   return (
     <PublicShell>
       <PageIntro eyebrow="AET in motion" title={<>Terhubung lewat<br /><span>pengalaman bersama.</span></>} description="Agenda dan kegiatan Himpunan Mahasiswa AET PCR. Temukan kesempatan untuk belajar, bertemu, dan mengambil bagian." index="02 / KEGIATAN" />
@@ -96,7 +117,7 @@ export function EventsCollection() {
         {!error && data && (data.length ? (
           <div className="content-grid">
             {data.map(item => {
-              const state = eventState(item);
+              const state = eventState(item, referenceNow ?? Date.parse(item.startDate));
               return (
                 <Link href={`/events/${encodeURIComponent(item.id)}/`} className="editorial-card" key={item.id}>
                   <div className="editorial-cover">
@@ -142,8 +163,8 @@ function socialLinks(value: unknown): [string, string][] {
   } catch { return []; }
 }
 
-export function TeamCollection() {
-  const { data, error, retry } = useCollection<TeamMember>('/v1/team', teamCollectionSchema);
+export function TeamCollection({ initialData }: { initialData?: TeamMember[] }) {
+  const { data, error, retry } = useCollection<TeamMember>('/v1/team', teamCollectionSchema, initialData);
   return (
     <PublicShell>
       <PageIntro eyebrow="People behind the progress" title={<>Bergerak bersama.<br /><span>Bertumbuh sebagai AET.</span></>} description="Kenali orang-orang di balik Himpunan Mahasiswa AET Politeknik Caltex Riau. Membawa semangat kolaborasi dari ide menjadi aksi." index="03 / TIM AET" />

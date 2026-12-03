@@ -72,7 +72,7 @@ export function PublicFooter() {
           </nav>
         </div>
         <div className="footer-bottom">
-          <p>© {new Date().getFullYear()} <span className="footer-org">Association of <em>Electro</em>nics Telecommunication</span></p>
+          <p suppressHydrationWarning>© {new Date().getFullYear()} <span className="footer-org">Association of <em>Electro</em>nics Telecommunication</span></p>
           <div className="footer-bottom-meta"><span>Politeknik Caltex Riau</span><i aria-hidden="true" /><span>Pekanbaru, Indonesia</span></div>
         </div>
       </div>

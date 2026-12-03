@@ -1,3 +1,13 @@
-import type { ReactNode } from "react";
-import { AdminShell } from "../../components/admin/AdminShell";
-export default function AdminLayout({ children }: { children: ReactNode }) { return <AdminShell>{children}</AdminShell>; }
+import type { Metadata } from 'next';
+import type { ReactNode } from 'react';
+import { AdminShell } from '../../components/admin/AdminShell';
+
+export const metadata: Metadata = {
+  title: 'Admin',
+  description: 'Dashboard administrator untuk mengelola konten dan pengaturan AET AI.',
+  robots: { index: false, follow: false },
+};
+
+export default function AdminLayout({ children }: { children: ReactNode }) {
+  return <AdminShell>{children}</AdminShell>;
+}

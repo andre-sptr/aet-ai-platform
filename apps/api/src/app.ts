@@ -2,8 +2,8 @@ import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 import cookie from '@fastify/cookie';
 import cors from '@fastify/cors';
 import { z } from 'zod';
-import { NewsInputSchema, EventInputSchema, TeamMemberInputSchema, LoginSchema, NewsSchema, EventSchema, TeamMemberSchema, type News, type Event as AetEvent } from '@aet/contracts';
-import { ApiError } from './errors.js';
+import { NewsInputSchema, EventInputSchema, TeamMemberInputSchema, LoginSchema, NewsSchema, EventSchema, TeamMemberSchema } from '@aet/contracts';
+import { ApiError, extractErrorCode, isDatabaseUnavailableError } from './errors.js';
 import { hashPassword, verifyPassword, newSessionToken, sessionDigest, type RequireAdmin } from './auth.js';
 import { readBackendEnv, type BackendEnv } from './env.js';
 import { createPrismaRepository, type ContentRecord, type Repository, type Resource } from './repository.js';
@@ -44,8 +44,10 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
     disableRequestLogging: true,
     bodyLimit: 10 * 1024 * 1024,
     requestTimeout: 90_000,
+    keepAliveTimeout: 65_000,
     trustProxy: false,
   });
+  app.server.headersTimeout = 66_000;
   const cookieName = env.production ? '__Host-aet_session' : 'aet_session';
   const cookieOptions = { httpOnly: true, secure: env.production, sameSite: env.cookieSameSite, path: '/', signed: true } as const;
   const dummyPasswordHash = await hashPassword(newSessionToken());
@@ -65,12 +67,7 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
   for (const contentType of ['image/png', 'image/jpeg', 'image/webp']) {
     app.addContentTypeParser(contentType, { parseAs: 'buffer', bodyLimit: 5 * 1024 * 1024 }, (_request, body, done) => done(null, body));
   }
-  app.addHook('onRequest', async (request, reply) => {
-    reply.header('X-Content-Type-Options', 'nosniff');
-    reply.header('Referrer-Policy', 'strict-origin-when-cross-origin');
-    reply.header('X-Frame-Options', 'DENY');
-    reply.header('Cache-Control', 'no-store');
-    if (env.production) reply.header('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  app.addHook('onRequest', async request => {
     if (!['GET', 'HEAD', 'OPTIONS'].includes(request.method)) {
       const origin = request.headers.origin;
       if (!origin || !env.appOrigins.includes(origin)) throw new ApiError(403, 'CSRF_ORIGIN', 'Permintaan harus berasal dari aplikasi yang diizinkan.');
@@ -86,6 +83,17 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
     else if (path === '/v1/admin/ai/settings' && request.method !== 'GET') limiter.take(`ai-settings:${request.ip}`, 20, 60_000);
     else limiter.take(`api:${request.ip}`, 240, 60_000);
   });
+  app.addHook('onSend', async (_request, reply, payload) => {
+    if (!reply.hasHeader('X-Robots-Tag')) reply.header('X-Robots-Tag', 'noindex, nofollow');
+    if (!reply.hasHeader('X-Content-Type-Options')) reply.header('X-Content-Type-Options', 'nosniff');
+    if (!reply.hasHeader('Referrer-Policy')) reply.header('Referrer-Policy', 'strict-origin-when-cross-origin');
+    if (!reply.hasHeader('X-Frame-Options')) reply.header('X-Frame-Options', 'DENY');
+    if (!reply.hasHeader('Cache-Control')) reply.header('Cache-Control', 'no-store');
+    if (env.production && !reply.hasHeader('Strict-Transport-Security')) {
+      reply.header('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+    }
+    return payload;
+  });
 
   const requireAdmin: RequireAdmin = async request => {
     const signedCookie = request.cookies[cookieName];
@@ -97,16 +105,33 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
   };
   app.decorate('requireAdmin', requireAdmin);
 
-  app.setErrorHandler((error, _request, reply) => {
+  app.setErrorHandler((error, request, reply) => {
     if (error instanceof ApiError) {
       if (error.statusCode === 429) reply.header('Retry-After', '60');
       return reply.status(error.statusCode).send({ error: { code: error.code, message: error.message } });
     }
     if (error instanceof z.ZodError) return reply.status(400).send({ error: { code: 'VALIDATION', message: 'Data tidak valid. Periksa kolom dan format yang dikirim.' } });
-    const details = error as { code?: string; statusCode?: number };
+    const details = error as { code?: string; statusCode?: number; name?: string };
     if (details.code === 'P2002') return reply.status(409).send({ error: { code: 'CONFLICT', message: 'Slug atau identitas sudah digunakan.' } });
     if (details.code === 'P2025') return reply.status(404).send({ error: { code: 'NOT_FOUND', message: 'Data tidak ditemukan.' } });
+    if (isDatabaseUnavailableError(error)) {
+      app.log.error({
+        event: 'database_unavailable',
+        method: request.method,
+        route: request.routeOptions.url ?? 'unmatched',
+        ...(typeof details.name === 'string' ? { errorName: details.name } : {}),
+        ...(extractErrorCode(error) ? { errorCode: extractErrorCode(error) } : {}),
+      });
+      return reply.status(503).send({ error: { code: 'DATABASE_UNAVAILABLE', message: 'Database sedang tidak tersedia. Silakan coba lagi.' } });
+    }
     if (details.statusCode && details.statusCode >= 400 && details.statusCode < 500) return reply.status(details.statusCode).send({ error: { code: details.code ?? 'BAD_REQUEST', message: details.statusCode === 413 ? 'Berkas atau permintaan terlalu besar.' : 'Permintaan tidak valid.' } });
+    app.log.error({
+      event: 'unhandled_api_error',
+      method: request.method,
+      route: request.routeOptions.url ?? 'unmatched',
+      ...(typeof details.name === 'string' ? { errorName: details.name } : {}),
+      ...(extractErrorCode(error) ? { errorCode: extractErrorCode(error) } : {}),
+    });
     return reply.status(500).send({ error: { code: 'INTERNAL_ERROR', message: 'Layanan mengalami kendala. Silakan coba lagi.' } });
   });
   app.setNotFoundHandler((_request, reply) => reply.status(404).send({ error: { code: 'NOT_FOUND', message: 'Endpoint tidak ditemukan.' } }));
@@ -117,9 +142,17 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
     : undefined;
   app.addHook('onClose', async () => { staticDeploy?.close?.(); await repository.close?.(); });
 
+  app.get('/robots.txt', async (_request, reply) => reply.type('text/plain; charset=utf-8').send('User-agent: *\nDisallow: /\n'));
   app.get('/health', async (_request, reply) => {
     try { await repository.ping(); return { status: 'ok', service: 'aet-api' }; }
-    catch { return reply.status(503).send({ error: { code: 'DATABASE_UNAVAILABLE', message: 'Database belum tersedia.' } }); }
+    catch (error) {
+      app.log.warn({
+        event: 'healthcheck_failed',
+        ...(error instanceof Error ? { errorName: error.name } : {}),
+        ...(extractErrorCode(error) ? { errorCode: extractErrorCode(error) } : {}),
+      });
+      return reply.status(503).send({ error: { code: 'DATABASE_UNAVAILABLE', message: 'Database belum tersedia.' } });
+    }
   });
   app.post('/v1/auth/login', async (request, reply) => {
     const { username, password } = LoginSchema.parse(request.body);
@@ -140,8 +173,13 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
     return { ok: true };
   });
 
-  const notifyRebuild = (resource: Resource, beforeKey: string | null, afterKey: string | null) => {
-    if (!env.production || beforeKey === afterKey) return;
+  const notifyRebuild = (
+    resource: Resource,
+    beforeRecord: ContentRecord | null | undefined,
+    afterRecord: ContentRecord | null | undefined,
+  ) => {
+    if (!env.production) return;
+    if (!isPubliclyVisible(resource, beforeRecord) && !isPubliclyVisible(resource, afterRecord)) return;
     staticDeploy?.trigger();
     const rebuildHook = env.rebuildHook;
     if (!rebuildHook) return;
@@ -167,7 +205,7 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
       const input = inputSchemas[resource].parse(request.body);
       checkEventDates(resource, input);
       const record = await repository.create(resource, input);
-      notifyRebuild(resource, null, publicDetailRouteKey(resource, record));
+      notifyRebuild(resource, null, record);
       return reply.status(201).send(outputSchemas[resource].parse(record));
     });
     app.patch(`/v1/admin/${resource}/:key`, { preHandler: requireAdmin }, async request => {
@@ -180,7 +218,7 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
       if (!existing) throw new ApiError(404, 'NOT_FOUND', 'Data tidak ditemukan.');
       checkEventDates(resource, { ...existing, ...input });
       const record = await repository.update(resource, key, input);
-      notifyRebuild(resource, publicDetailRouteKey(resource, existing), publicDetailRouteKey(resource, record));
+      notifyRebuild(resource, existing, record);
       return outputSchemas[resource].parse(record);
     });
     app.delete(`/v1/admin/${resource}/:key`, { preHandler: requireAdmin }, async request => {
@@ -188,7 +226,7 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
       const existing = await repository.find(resource, key, true);
       if (!existing) throw new ApiError(404, 'NOT_FOUND', 'Data tidak ditemukan.');
       await repository.delete(resource, key);
-      notifyRebuild(resource, publicDetailRouteKey(resource, existing), null);
+      notifyRebuild(resource, existing, null);
       return { ok: true };
     });
   }
@@ -218,17 +256,10 @@ function parseKey(request: FastifyRequest): string {
   return keySchema.parse((request.params as { key?: string }).key);
 }
 
-function publicDetailRouteKey(resource: Resource, record: ContentRecord | null | undefined): string | null {
-  if (!record) return null;
-  if (resource === 'news') {
-    const item = record as News;
-    return item.published ? item.slug : null;
-  }
-  if (resource === 'events') {
-    const item = record as AetEvent;
-    return item.published ? item.id : null;
-  }
-  return null;
+function isPubliclyVisible(resource: Resource, record: ContentRecord | null | undefined): boolean {
+  if (!record) return false;
+  if (resource === 'team') return true;
+  return 'published' in record && record.published === true;
 }
 
 function checkEventDates(resource: Resource, input: Record<string, unknown>): void {

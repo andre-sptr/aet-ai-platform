@@ -60,11 +60,10 @@ export async function registerAiRoutes(app: FastifyInstance, options: AiRouteOpt
     const parsed = chatRequestSchema.safeParse(request.body);
     if (!parsed.success) return reply.code(400).send({ error: { code: 'VALIDATION', message: 'Permintaan chat tidak valid, terlalu panjang, atau berisi pilihan model yang tidak diizinkan.' } });
     let input: ChatRequest;
-    let storedSettings: AiSettings | null = null;
     try {
       input = await validateChatImages(parsed.data);
-      storedSettings = await settingsStore.get();
     } catch (error) { return fail(reply, error); }
+    const storedSettings = await settingsStore.get();
     const abort = new AbortController();
     request.raw.once('aborted', () => abort.abort());
     reply.raw.once('close', () => { if (!reply.raw.writableEnded) abort.abort(); });

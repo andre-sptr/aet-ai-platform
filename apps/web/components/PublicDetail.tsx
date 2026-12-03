@@ -22,14 +22,43 @@ function ShareButton({ title }: { title: string }) {
   return <div><button className="button button-secondary" onClick={share}><Share2 size={14} />Bagikan</button><span className="small" role="status">{notice}</span></div>;
 }
 
-export default function PublicDetail({ kind, routeKey }: { kind: 'news' | 'events'; routeKey: string }) {
-  const [record, setRecord] = useState<News | AetEvent | null>(null);
+export default function PublicDetail({
+  kind,
+  routeKey,
+  initialRecord = null,
+}: {
+  kind: 'news' | 'events';
+  routeKey: string;
+  initialRecord?: News | AetEvent | null;
+}) {
+  const safeInitial = initialRecord && initialRecord.published ? initialRecord : null;
+  const [record, setRecord] = useState<News | AetEvent | null>(safeInitial);
   const [error, setError] = useState<string | null>(null);
+  const hasInitial = safeInitial !== null;
   useEffect(() => {
     const controller = new AbortController();
-    api<unknown>(`/v1/${kind}/${encodeURIComponent(routeKey)}`, { signal: controller.signal }).then(value => { const item = (kind === 'news' ? NewsSchema : EventSchema).parse(value); if (!item.published) throw new Error('Konten tidak dipublikasikan.'); if (!controller.signal.aborted) setRecord(item); }).catch((err: unknown) => { if (!controller.signal.aborted) setError(err instanceof ApiError && (err.status === 0 || err.status >= 500) ? err.message : 'Konten ini mungkin telah dihapus, belum dipublikasikan, atau layanan sedang tidak tersedia.'); });
+    api<unknown>(`/v1/${kind}/${encodeURIComponent(routeKey)}`, { signal: controller.signal })
+      .then(value => {
+        const item = (kind === 'news' ? NewsSchema : EventSchema).parse(value);
+        if (!item.published) throw new ApiError('Konten tidak dipublikasikan.', 404, 'NOT_FOUND');
+        if (!controller.signal.aborted) {
+          setRecord(item);
+          setError(null);
+        }
+      })
+      .catch((err: unknown) => {
+        if (controller.signal.aborted) return;
+        const isTransient = err instanceof ApiError && (err.status === 0 || err.status >= 500);
+        if (isTransient && hasInitial) return;
+        setRecord(null);
+        setError(
+          isTransient
+            ? err.message
+            : 'Konten ini mungkin telah dihapus, belum dipublikasikan, atau layanan sedang tidak tersedia.',
+        );
+      });
     return () => controller.abort();
-  }, [kind, routeKey]);
+  }, [kind, routeKey, hasInitial]);
   const isNews = kind === 'news';
   const news = isNews ? record as News | null : null;
   const event = !isNews ? record as AetEvent | null : null;
