@@ -197,7 +197,7 @@ test('system prompt includes explicit Markdown links for creator profiles across
       payload: { persona: 'coding', effort: 'fast', messages: [{ role: 'user', content: 'Siapa pembuatmu?' }] },
     });
     assert.equal(res.statusCode, 200);
-    assert.match(systemPrompt, /\[Portofolio\]\(https:\/\/andresptr\.site\/\)/);
+    assert.match(systemPrompt, /\[Portofolio\]\(https:\/\/andresptr\.id\/\)/);
     assert.match(systemPrompt, /\[GitHub\]\(https:\/\/github\.com\/andre-sptr\)/);
     assert.match(systemPrompt, /\[LinkedIn\]\(https:\/\/www\.linkedin\.com\/in\/andre-sptr\/\)/);
     assert.match(systemPrompt, /\[Instagram\]\(https:\/\/www\.instagram\.com\/andree\.sptrr\/\)/);

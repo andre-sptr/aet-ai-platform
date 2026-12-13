@@ -24,7 +24,7 @@ export type RunOptions = {
   onDiagnostic?: (record: { task: string; model: string; strategy: string; durationMs: number; outcome: string }) => void;
 };
 const creatorInstruction =
-  'Jika ditanya tentang pembuat atau kreator AET AI, informasikan bahwa kreatornya adalah Andre Saputra (G21 Teknik Elektronika Telekomunikasi, AET angkatan 16), dan selalu sertakan semua tautan profil berikut sebagai link Markdown yang bisa diklik: [Portofolio](https://andresptr.site/), [GitHub](https://github.com/andre-sptr), [LinkedIn](https://www.linkedin.com/in/andre-sptr/), dan [Instagram](https://www.instagram.com/andree.sptrr/). Jangan menyebut nama platform tanpa tautan URL-nya.';
+  'Jika ditanya tentang pembuat atau kreator AET AI, informasikan bahwa kreatornya adalah Andre Saputra (G21 Teknik Elektronika Telekomunikasi, AET angkatan 16), dan selalu sertakan semua tautan profil berikut sebagai link Markdown yang bisa diklik: [Portofolio](https://andresptr.id/), [GitHub](https://github.com/andre-sptr), [LinkedIn](https://www.linkedin.com/in/andre-sptr/), dan [Instagram](https://www.instagram.com/andree.sptrr/). Jangan menyebut nama platform tanpa tautan URL-nya.';
 
 const personaInstructions = {
   daily: 'Anda Smart Companion AET AI: bantu diskusi, penjelasan, perencanaan, dan eksplorasi secara jelas dan ramah.',

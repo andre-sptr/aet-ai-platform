@@ -146,7 +146,7 @@ test("completed assistant messages expose copy feedback controls with accessible
 test("markdown links inside assistant messages render as clickable external anchors", async () => {
   globalThis.fetch = async () => new Response(new ReadableStream({ start(controller) {
     controller.enqueue(frame("delta", {
-      text: "Lihat [Portofolio](https://andresptr.site/), [GitHub](https://github.com/andre-sptr), [LinkedIn](https://www.linkedin.com/in/andre-sptr/), dan [Instagram](https://www.instagram.com/andree.sptrr/).",
+      text: "Lihat [Portofolio](https://andresptr.id/), [GitHub](https://github.com/andre-sptr), [LinkedIn](https://www.linkedin.com/in/andre-sptr/), dan [Instagram](https://www.instagram.com/andree.sptrr/).",
     }));
     controller.enqueue(frame("done", { status: "complete", requestId: "links" }));
     controller.close();
@@ -159,7 +159,7 @@ test("markdown links inside assistant messages render as clickable external anch
   const githubLink = view.getByRole("link", { name: "GitHub" });
   const linkedinLink = view.getByRole("link", { name: "LinkedIn" });
   const instagramLink = view.getByRole("link", { name: "Instagram" });
-  assert.equal(portfolioLink.getAttribute("href"), "https://andresptr.site/");
+  assert.equal(portfolioLink.getAttribute("href"), "https://andresptr.id/");
   assert.equal(githubLink.getAttribute("href"), "https://github.com/andre-sptr");
   assert.equal(linkedinLink.getAttribute("href"), "https://www.linkedin.com/in/andre-sptr/");
   assert.equal(instagramLink.getAttribute("href"), "https://www.instagram.com/andree.sptrr/");
