@@ -32,6 +32,8 @@ async function fixture(
   const env = testEnv();
   env.production = options.production ?? false;
   env.rebuildHook = options.rebuildHook;
+  // Prisma loads the root .env, so a real token here would upload test images to production Blob storage.
+  delete process.env.BLOB_READ_WRITE_TOKEN;
   const app = await buildApp({
     repository,
     env,
