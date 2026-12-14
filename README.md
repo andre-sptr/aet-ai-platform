@@ -15,7 +15,7 @@ scripts/               Env wrapper, dev runner, DB migrations, seed, route/expor
 Core stack:
 - **Runtime**: Node.js `>=24.0.0` (`npm` workspaces)
 - **Frontend (`@aet/web`)**: Next.js `16.4.2` (`--webpack`), React / React DOM `19.3.1`, Tailwind CSS `4.3.3`, Lucide React `1.60.0`
-- **Backend (`@aet/api`)**: Fastify `5.6.2`, Prisma `6.19.0` with `@prisma/adapter-pg` + `pg`, `@vercel/blob` `^2.0.0`, `sharp` `^0.34.5`, Zod `4.6.7`, TypeScript `5.9.3`
+- **Backend (`@aet/api`)**: Fastify `^5.6.2` (see `package-lock.json` for the installed version), Prisma `6.19.0` with `@prisma/adapter-pg` + `pg`, `@vercel/blob` `^2.0.0`, `sharp` `^0.34.5`, Zod `4.6.7`, TypeScript `5.9.3`
 
 ## Environment variables
 
