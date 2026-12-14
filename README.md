@@ -125,7 +125,9 @@ To include the real PostgreSQL integration test in `npm test`, set **both** `AET
 
 ## Production deployment
 
-AET AI runs as two decoupled deployments sharing PostgreSQL:
+On this VPS, [Fastify](apps/api/src/server.ts) listens on `0.0.0.0` inside the `aet-api` container. Docker publishes port 4000 only on the host loopback (`127.0.0.1:4000`). OpenResty serves `https://api.aetpcr.site` and the static frontend at `https://aetpcr.site`. Use the local development commands on a separate machine with test data.
+
+The API and static frontend deploy separately.
 
 1. **API (`@aet/api`)**:
    - Build with `npm run build:api` and start with `node --env-file=.env apps/api/dist/server.js` (or `npm start --workspace=@aet/api` with `.env` loaded by your runtime/container).
