@@ -240,6 +240,12 @@ export async function syncStaticDirectory(sourceDir: string, targetDir: string):
     throw new Error('Output static export belum lengkap (index.html atau 404.html tidak ditemukan).');
   }
 
+  // Never create the web root: inside a container without the mount, that would "succeed" on a private filesystem.
+  const hasTarget = await stat(dst).then(value => value.isDirectory()).catch(() => false);
+  if (!hasTarget) {
+    throw new Error(`Direktori target deploy tidak tersedia: ${dst}. Pastikan direktori situs sudah dibuat dan di-mount ke container API.`);
+  }
+
   const dirs = new Set<string>();
   const files: SourceFileEntry[] = [];
   await collectSourceTree(src, '', 0, dirs, files);

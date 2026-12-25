@@ -73,6 +73,11 @@ test('syncStaticDirectory copies new files, skips unchanged files, removes stale
     // Rejects overlapping or incomplete exports before modifying targetDir
     await assert.rejects(syncStaticDirectory(outDir, outDir), /tumpang tindih/);
     await assert.rejects(syncStaticDirectory(join(sandbox, 'empty-out'), targetDir), /tidak ditemukan/);
+
+    // A missing target means the site directory is not mounted; creating it would report a deploy nobody can see
+    const unmounted = join(sandbox, 'not-mounted', 'index');
+    await assert.rejects(syncStaticDirectory(outDir, unmounted), /tidak tersedia/);
+    await assert.rejects(stat(join(sandbox, 'not-mounted')));
   } finally {
     await rm(sandbox, { recursive: true, force: true });
   }

@@ -138,9 +138,9 @@ The API and static frontend deploy separately.
 
 ### Selective automatic rebuilds & 1Panel / VPS notes
 
-- When `NODE_ENV=production` and `STATIC_DEPLOY_DIR` is set in the API runtime environment, [apps/api/src/static-deploy.ts](apps/api/src/static-deploy.ts) debounces, serializes, and coalesces `npm run build:web` + directory sync whenever a CMS write adds, removes, or changes a **public detail route key** (publishing/unpublishing news or events, or changing a published news slug). Edits to existing published bodies, drafts, or team members do not trigger unnecessary static rebuilds because public content is fetched dynamically from the API.
+- When `NODE_ENV=production` and `STATIC_DEPLOY_DIR` is set in the API runtime environment, [apps/api/src/static-deploy.ts](apps/api/src/static-deploy.ts) debounces, serializes, and coalesces `npm run build:web` + directory sync whenever a CMS write changes **publicly visible content**: any team change, and creating, editing, publishing, unpublishing, or deleting published news or events. Published content is prerendered for SEO, so edits need a rebuild too. Changes that only touch drafts do not trigger one.
 - If deploying on a VPS with a containerized **1Panel Node.js Runtime** for `aet-api`:
-  - Mount both the repository directory (e.g. `/opt/apps/aet-ai` to `/app`) and the OpenResty site directory (`STATIC_DEPLOY_DIR`, using the exact same absolute path inside the container so automatic rebuilds can sync straight to OpenResty).
+  - Mount both the repository directory (e.g. `/opt/apps/aet-ai` to `/app`) and the OpenResty site directory (`STATIC_DEPLOY_DIR`, using the exact same absolute path inside the container so automatic rebuilds can sync straight to OpenResty). Without that mount the sync refuses to run and the API logs `static_deploy_failed`; adding a mount requires recreating the container, not just restarting it.
   - Mount/provide `.env` and ensure `apps/api/dist` is built before starting `node --env-file=.env apps/api/dist/server.js`.
   - Because a container runtime usually writes build artifacts (`apps/web/.next`, `apps/web/out`, and synced subdirectories inside `STATIC_DEPLOY_DIR`) as `root`, run manual SSH frontend deployments with the current Node `PATH` preserved as root so permissions do not clash:
     ```sh
