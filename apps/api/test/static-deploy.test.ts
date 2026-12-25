@@ -175,3 +175,19 @@ test('summarizeBuildOutputTail skips npm footer noise and keeps underlying build
   assert.ok(capped.length <= 600);
   assert.match(capped, /REAL_ERROR_LINE$/);
 });
+
+test('static_deploy_failed keeps the root cause at the end of a long build summary', async () => {
+  const cause = '- sitemap.xml is missing https://aetpcr.id/news/berita-baru/.';
+  const summary = summarizeBuildOutputTail([...Array.from({ length: 7 }, () => 'route table '.repeat(12)), cause].join('\n'));
+  const warnings: Record<string, unknown>[] = [];
+  const runner = createStaticDeployRunner({
+    deployDir: resolve('unused-deploy-dir'),
+    debounceMs: 0,
+    runBuild: async () => { throw new Error(`npm run build:web gagal (kode=1, sinyal=none): ${summary}`); },
+    logger: { info() {}, warn: entry => { warnings.push(entry); } },
+  });
+  runner.trigger();
+  await runner.whenIdle();
+  assert.equal(warnings.length, 1);
+  assert.ok(String(warnings[0].message).endsWith(cause));
+});

@@ -9,6 +9,8 @@ const PROTECTED_ROOT_ENTRIES = new Set(['.well-known', '.htaccess', '.user.ini']
 const DEFAULT_BUILD_TIMEOUT_MS = 5 * 60 * 1000;
 const DEFAULT_DEBOUNCE_MS = 1500;
 const OUTPUT_TAIL_LIMIT = 4096;
+// Must fit the build error prefix plus the 600-character summary, whose root cause comes last.
+const FAILURE_MESSAGE_LIMIT = 800;
 
 export interface StaticSyncStats {
   copied: number;
@@ -323,7 +325,7 @@ export function createStaticDeployRunner(options: StaticDeployRunnerOptions): St
         } catch (error) {
           options.logger?.warn({
             event: 'static_deploy_failed',
-            message: error instanceof Error ? error.message.slice(0, 240) : 'Static deploy gagal.',
+            message: error instanceof Error ? error.message.slice(0, FAILURE_MESSAGE_LIMIT) : 'Static deploy gagal.',
             durationMs: Date.now() - startedAt,
           });
         }
