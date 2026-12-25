@@ -7,7 +7,7 @@ const webRoot = resolve(projectRoot, 'apps/web');
 const out = join(webRoot, 'out');
 const errors: string[] = [];
 
-const DEFAULT_SITE_URL = 'https://aetpcr.site';
+const DEFAULT_SITE_URL = 'https://aetpcr.id';
 const HOMEPAGE_TITLE = 'AET AI — Asisten Cerdas Mahasiswa AET PCR';
 const HOMEPAGE_DESCRIPTION =
   'Ruang berpikir mahasiswa AET Politeknik Caltex Riau. Diskusi, penulisan akademik, dan pengembangan kode dalam satu workspace.';

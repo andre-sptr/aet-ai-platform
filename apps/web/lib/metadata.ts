@@ -1,7 +1,7 @@
 import type { Metadata, MetadataRoute } from 'next';
 import type { Event as AetEvent, News, TeamMember } from '@aet/contracts';
 
-const DEFAULT_SITE_URL = 'https://aetpcr.site';
+const DEFAULT_SITE_URL = 'https://aetpcr.id';
 
 /** Validates and normalizes the public site origin for metadata, robots, and sitemap. */
 export function getSiteUrl(rawValue = process.env.NEXT_PUBLIC_SITE_URL): string {

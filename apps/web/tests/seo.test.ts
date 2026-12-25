@@ -39,7 +39,7 @@ const sampleNews = {
   id: 'news-1',
   title: 'Peluncuran AET AI',
   slug: 'peluncuran-aet-ai',
-  content: '# Judul\n\nIni adalah **artikel** dengan [tautan](https://aetpcr.site) dan `kode`.',
+  content: '# Judul\n\nIni adalah **artikel** dengan [tautan](https://aetpcr.id) dan `kode`.',
   summary: null,
   imageUrl: 'https://cdn.example.com/news.png',
   published: true,
@@ -72,13 +72,13 @@ const sampleMember = {
   updatedAt: '2026-10-02T00:00:00.000Z',
 };
 
-test('getSiteUrl defaults to apex https://aetpcr.site and validates URL schemes', () => {
-  assert.equal(getSiteUrl(undefined), 'https://aetpcr.site');
-  assert.equal(getSiteUrl(''), 'https://aetpcr.site');
-  assert.equal(getSiteUrl('https://aetpcr.site/'), 'https://aetpcr.site');
-  assert.equal(getSiteUrl('ftp://aetpcr.site'), 'https://aetpcr.site');
-  assert.equal(getSiteUrl('not a url'), 'https://aetpcr.site');
-  assert.equal(getSiteUrl('https://www.aetpcr.site/path'), 'https://www.aetpcr.site');
+test('getSiteUrl defaults to apex https://aetpcr.id and validates URL schemes', () => {
+  assert.equal(getSiteUrl(undefined), 'https://aetpcr.id');
+  assert.equal(getSiteUrl(''), 'https://aetpcr.id');
+  assert.equal(getSiteUrl('https://aetpcr.id/'), 'https://aetpcr.id');
+  assert.equal(getSiteUrl('ftp://aetpcr.id'), 'https://aetpcr.id');
+  assert.equal(getSiteUrl('not a url'), 'https://aetpcr.id');
+  assert.equal(getSiteUrl('https://www.aetpcr.id/path'), 'https://www.aetpcr.id');
 });
 
 test('rootMetadata keeps page-specific OpenGraph and Twitter fields unset so subpages never inherit /', () => {
@@ -93,8 +93,8 @@ test('buildPageMetadata matches canonical, og:url, and Twitter metadata per rout
     path: '/',
     absoluteTitle: true,
   });
-  assert.equal(home.alternates?.canonical, 'https://aetpcr.site/');
-  assert.equal(home.openGraph?.url, 'https://aetpcr.site/');
+  assert.equal(home.alternates?.canonical, 'https://aetpcr.id/');
+  assert.equal(home.openGraph?.url, 'https://aetpcr.id/');
   assert.equal(home.openGraph?.title, SITE_TITLE);
   assert.equal(home.twitter?.title, SITE_TITLE);
 
@@ -103,8 +103,8 @@ test('buildPageMetadata matches canonical, og:url, and Twitter metadata per rout
     description: NEWS_DESCRIPTION,
     path: '/news/',
   });
-  assert.equal(news.alternates?.canonical, 'https://aetpcr.site/news/');
-  assert.equal(news.openGraph?.url, 'https://aetpcr.site/news/');
+  assert.equal(news.alternates?.canonical, 'https://aetpcr.id/news/');
+  assert.equal(news.openGraph?.url, 'https://aetpcr.id/news/');
   assert.equal(news.openGraph?.title, 'Berita · AET AI');
   assert.equal(news.openGraph?.description, NEWS_DESCRIPTION);
   assert.equal(news.twitter?.title, 'Berita · AET AI');
@@ -115,16 +115,16 @@ test('buildPageMetadata matches canonical, og:url, and Twitter metadata per rout
     description: EVENTS_DESCRIPTION,
     path: '/events/',
   });
-  assert.equal(events.alternates?.canonical, 'https://aetpcr.site/events/');
-  assert.equal(events.openGraph?.url, 'https://aetpcr.site/events/');
+  assert.equal(events.alternates?.canonical, 'https://aetpcr.id/events/');
+  assert.equal(events.openGraph?.url, 'https://aetpcr.id/events/');
   assert.equal(events.openGraph?.description, EVENTS_DESCRIPTION);
 });
 
 test('buildNewsDetailMetadata and buildEventDetailMetadata build unique article/event metadata and noindex missing records', () => {
   const newsMeta = buildNewsDetailMetadata(sampleNews.slug, sampleNews);
   assert.equal(newsMeta.title, 'Peluncuran AET AI');
-  assert.equal(newsMeta.alternates?.canonical, 'https://aetpcr.site/news/peluncuran-aet-ai/');
-  assert.equal(newsMeta.openGraph?.url, 'https://aetpcr.site/news/peluncuran-aet-ai/');
+  assert.equal(newsMeta.alternates?.canonical, 'https://aetpcr.id/news/peluncuran-aet-ai/');
+  assert.equal(newsMeta.openGraph?.url, 'https://aetpcr.id/news/peluncuran-aet-ai/');
   assert.equal(newsMeta.openGraph?.title, 'Peluncuran AET AI · AET AI');
   assert.equal(newsMeta.description, 'Judul Ini adalah artikel dengan tautan dan kode.');
   assert.deepEqual(newsMeta.twitter?.images, ['https://cdn.example.com/news.png']);
@@ -132,8 +132,8 @@ test('buildNewsDetailMetadata and buildEventDetailMetadata build unique article/
 
   const eventMeta = buildEventDetailMetadata(sampleEvent.id, sampleEvent);
   assert.equal(eventMeta.title, 'Workshop IoT AET');
-  assert.equal(eventMeta.alternates?.canonical, 'https://aetpcr.site/events/evt-1/');
-  assert.equal(eventMeta.openGraph?.url, 'https://aetpcr.site/events/evt-1/');
+  assert.equal(eventMeta.alternates?.canonical, 'https://aetpcr.id/events/evt-1/');
+  assert.equal(eventMeta.openGraph?.url, 'https://aetpcr.id/events/evt-1/');
   assert.ok(eventMeta.description?.includes('Auditorium PCR'));
   assert.ok(eventMeta.description?.includes('Belajar dasar IoT'));
 
@@ -152,30 +152,30 @@ test('stripMarkdownToExcerpt removes Markdown formatting and truncates cleanly',
 });
 
 test('buildRobots allows public pages, disallows login/admin, and links sitemap.xml', () => {
-  const robots = buildRobots('https://aetpcr.site');
+  const robots = buildRobots('https://aetpcr.id');
   assert.deepEqual(robots.rules, {
     userAgent: '*',
     allow: '/',
     disallow: ['/admin/', '/login/'],
   });
-  assert.equal(robots.sitemap, 'https://aetpcr.site/sitemap.xml');
+  assert.equal(robots.sitemap, 'https://aetpcr.id/sitemap.xml');
 });
 
 test('buildSitemap emits all static routes and CMS route manifest entries with trailing slashes and optional lastModified', async () => {
   const manifest = await loadManifest();
-  const entries = buildSitemap(manifest, 'https://aetpcr.site');
+  const entries = buildSitemap(manifest, 'https://aetpcr.id');
   const urls = entries.map(entry => entry.url);
 
-  assert.ok(urls.includes('https://aetpcr.site/'));
-  assert.ok(urls.includes('https://aetpcr.site/news/'));
-  assert.ok(urls.includes('https://aetpcr.site/events/'));
-  assert.ok(urls.includes('https://aetpcr.site/team/'));
+  assert.ok(urls.includes('https://aetpcr.id/'));
+  assert.ok(urls.includes('https://aetpcr.id/news/'));
+  assert.ok(urls.includes('https://aetpcr.id/events/'));
+  assert.ok(urls.includes('https://aetpcr.id/team/'));
 
   for (const item of manifest.news) {
-    assert.ok(urls.includes(`https://aetpcr.site/news/${item.slug}/`));
+    assert.ok(urls.includes(`https://aetpcr.id/news/${item.slug}/`));
   }
   for (const item of manifest.events) {
-    assert.ok(urls.includes(`https://aetpcr.site/events/${item.id}/`));
+    assert.ok(urls.includes(`https://aetpcr.id/events/${item.id}/`));
   }
   assert.equal(urls.length, 4 + manifest.news.length + manifest.events.length);
 
@@ -183,7 +183,7 @@ test('buildSitemap emits all static routes and CMS route manifest entries with t
     news: [{ slug: sampleNews.slug, updatedAt: sampleNews.updatedAt, createdAt: sampleNews.createdAt }],
     events: [{ id: sampleEvent.id, updatedAt: sampleEvent.updatedAt, createdAt: sampleEvent.createdAt }],
   });
-  const newsEntry = datedEntries.find(entry => entry.url === `https://aetpcr.site/news/${sampleNews.slug}/`);
+  const newsEntry = datedEntries.find(entry => entry.url === `https://aetpcr.id/news/${sampleNews.slug}/`);
   assert.equal((newsEntry?.lastModified as Date | undefined)?.toISOString(), sampleNews.updatedAt);
 });
 
@@ -211,8 +211,8 @@ test('JSON-LD builders emit valid structured data and escape script-breaking cha
 });
 
 test('build-time public-data helpers validate schemas, filter drafts, retry transient 5xx, and fail safely offline', async () => {
-  assert.equal(getBuildApiBase('https://api.aetpcr.site/'), 'https://api.aetpcr.site');
-  assert.equal(getBuildApiBase('https://user:pass@api.aetpcr.site'), null);
+  assert.equal(getBuildApiBase('https://api.aetpcr.id/'), 'https://api.aetpcr.id');
+  assert.equal(getBuildApiBase('https://user:pass@api.aetpcr.id'), null);
 
   let attempts = 0;
   const recovered = await fetchBuildCollection('/v1/news', NewsSchema.array(), {

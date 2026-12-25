@@ -125,7 +125,7 @@ To include the real PostgreSQL integration test in `npm test`, set **both** `AET
 
 ## Production deployment
 
-On this VPS, [Fastify](apps/api/src/server.ts) listens on `0.0.0.0` inside the `aet-api` container. Docker publishes port 4000 only on the host loopback (`127.0.0.1:4000`). OpenResty serves `https://api.aetpcr.site` and the static frontend at `https://aetpcr.site`. Use the local development commands on a separate machine with test data.
+On this VPS, [Fastify](apps/api/src/server.ts) listens on `0.0.0.0` inside the `aet-api` container. Docker publishes port 4000 only on the host loopback (`127.0.0.1:4000`). OpenResty serves `https://api.aetpcr.id` and the static frontend at `https://aetpcr.id`. Use the local development commands on a separate machine with test data.
 
 The API and static frontend deploy separately.
 
