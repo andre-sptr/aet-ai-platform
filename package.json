@@ -53,8 +53,6 @@
     "@prisma/engines@6.19.0": true,
     "esbuild@0.28.2": true,
     "prisma@6.19.0": true,
-    "sharp@0.35.5": true,
-    "sharp@0.34.5": true,
     "unrs-resolver@1.12.2": true
   }
 }

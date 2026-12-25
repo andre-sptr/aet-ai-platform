@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import sharp from 'sharp';
 import { zipSync, strToU8 } from 'fflate';
 import { extractAttachment, DOCUMENT_LIMIT } from '../src/ai/attachments.js';
+import { validateDecodedImage } from '../src/storage.js';
 
 const docxMime = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 test('attachment validation checks bytes, MIME, size, UTF8 and active-text masquerades', async () => {
@@ -22,6 +23,17 @@ test('images fully decode and are normalized without exposing unsafe metadata', 
   const decoded = await sharp(Buffer.from(result.dataUrl!.split(',')[1]!, 'base64')).metadata();
   assert.equal(decoded.width, 3); assert.equal(decoded.height, 2);
   await assert.rejects(extractAttachment(image.subarray(0, 20), 'image/png', 'truncated.png'), /rusak/);
+});
+// Both callers report any sharp failure as a corrupt image, so a broken sharp install only shows up on valid files.
+test('every supported image format decodes for chat attachments and CMS uploads', async () => {
+  const source = sharp({ create: { width: 40, height: 30, channels: 3, background: '#0056d2' } });
+  for (const format of ['png', 'jpeg', 'webp'] as const) {
+    const bytes = await source.clone().toFormat(format).toBuffer();
+    const type = `image/${format}`;
+    assert.equal((await extractAttachment(bytes, type, `picture.${format}`)).mimeType, 'image/jpeg');
+    await assert.doesNotReject(validateDecodedImage(bytes, type));
+    await assert.rejects(validateDecodedImage(bytes.subarray(0, bytes.length >> 1), type), /rusak|sesuai tipe berkas/);
+  }
 });
 test('canonical source DOCX extracts actual AET knowledge; no second document copy is created', async () => {
   const doc = await readFile(new URL('../../web/public/AETPCR.docx', import.meta.url));
